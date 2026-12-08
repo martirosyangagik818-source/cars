@@ -42,7 +42,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom scrollbar */
+/* Custom scrollbar */  
 ::-webkit-scrollbar {
   width: 8px;
 }
@@ -165,4 +165,11 @@ body {
 /* Price tag gradient */
 .price-gradient {
   background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+}
+
+/* Global site container — 10% padding on each side */
+.site-container {
+  width: 100%;
+  padding-left: 10%;
+  padding-right: 10%;
 }

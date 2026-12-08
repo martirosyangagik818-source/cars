@@ -1,13 +1,18 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Search, Car, Heart } from 'lucide-react';
+import { Menu, X, Search, Car, Heart, Bot, BarChart2, Gamepad2 } from 'lucide-react';
 import { useWishlist } from '../context/WishlistContext';
+import { useCarCaptcha } from '../context/CarCaptchaContext';
+import { useCompare } from '../context/CompareContext';
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
   const { wishlistCount } = useWishlist();
+  const { openCaptcha } = useCarCaptcha();
+  const { compareList } = useCompare();
+  const compareCount = compareList.length;
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
@@ -22,7 +27,9 @@ export default function Navbar() {
   const navLinks = [
     { name: 'Home', path: '/' },
     { name: 'Browse Cars', path: '/browse' },
+    { name: '3D Test Drive', path: '/test-drive', isGame: true },
     { name: 'Wishlist', path: '/wishlist', badge: wishlistCount },
+    { name: 'Compare', path: '/compare', badge: compareCount },
     { name: 'Sell Your Car', path: '/sell' },
     { name: 'About', path: '/about' },
     { name: 'Privacy Policy', path: '/privacy' },
@@ -38,7 +45,7 @@ export default function Navbar() {
           : 'bg-transparent py-5'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="site-container">
         <div className="flex items-center justify-between">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 group" id="nav-logo">
@@ -104,6 +111,49 @@ export default function Navbar() {
               )}
             </Link>
 
+            {/* Compare Quick Action */}
+            <Link
+              to="/compare"
+              id="nav-compare-btn"
+              className="relative p-2.5 rounded-xl text-surface-200 hover:text-white hover:bg-white/10 transition-all duration-300"
+              title="Compare cars"
+            >
+              <BarChart2
+                className={`w-5 h-5 transition-transform duration-300 hover:scale-110 ${
+                  compareCount > 0 ? 'text-primary-400' : ''
+                }`}
+              />
+              {compareCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gradient-to-r from-primary-500 to-accent-500 text-white text-[10px] font-bold flex items-center justify-center shadow-lg shadow-primary-500/50">
+                  {compareCount}
+                </span>
+              )}
+            </Link>
+
+            {/* 3D Test Drive Game Action */}
+            <Link
+              to="/test-drive"
+              id="nav-test-drive-btn"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-cyan-500/20 to-primary-600/20 hover:from-cyan-500/30 hover:to-primary-600/30 border border-cyan-400/40 hover:border-cyan-300 shadow-md shadow-cyan-500/10 transition-all duration-300 group"
+              title="Play 3D Test Drive Game"
+            >
+              <Gamepad2 className="w-4 h-4 text-cyan-400 group-hover:rotate-12 transition-transform" />
+              <span className="hidden xl:inline">3D Test Drive</span>
+            </Link>
+
+            {/* What car would you like Button */}
+            <button
+              id="top-car-captcha-btn"
+              onClick={openCaptcha}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-surface-800/80 hover:bg-surface-800 border border-primary-500/40 hover:border-primary-400 shadow-md shadow-primary-500/10 hover:shadow-primary-500/25 transition-all duration-300 group cursor-pointer"
+              title="What car would you like"
+            >
+              <div className="w-5 h-5 rounded-lg bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center text-white transition-transform group-hover:rotate-6">
+                <Car className="w-3.5 h-3.5" />
+              </div>
+              <span className="hidden sm:inline tracking-tight">What car would you like</span>
+            </button>
+
             <Link
               to="/sell"
               id="nav-sell-cta"
@@ -114,7 +164,37 @@ export default function Navbar() {
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="md:hidden flex items-center gap-2">
+          <div className="md:hidden flex items-center gap-1.5">
+            <button
+              onClick={openCaptcha}
+              className="p-2 rounded-lg text-surface-200 hover:text-white bg-surface-800/60 border border-primary-500/30"
+              title="What car would you like"
+              aria-label="What car would you like"
+            >
+              <Car className="w-5 h-5 text-primary-400" />
+            </button>
+
+            <Link
+              to="/test-drive"
+              className="relative p-2 rounded-lg text-surface-200 hover:text-white"
+              title="3D Test Drive Game"
+            >
+              <Gamepad2 className="w-5 h-5 text-cyan-400" />
+            </Link>
+
+            <Link
+              to="/compare"
+              className="relative p-2 rounded-lg text-surface-200 hover:text-white"
+              title="Compare cars"
+            >
+              <BarChart2 className={`w-5 h-5 ${compareCount > 0 ? 'text-primary-400' : ''}`} />
+              {compareCount > 0 && (
+                <span className="absolute top-0 right-0 w-4 h-4 rounded-full bg-gradient-to-r from-primary-500 to-accent-500 text-white text-[9px] font-bold flex items-center justify-center">
+                  {compareCount}
+                </span>
+              )}
+            </Link>
+
             <Link
               to="/wishlist"
               className="relative p-2 rounded-lg text-surface-200 hover:text-white"
@@ -166,7 +246,18 @@ export default function Navbar() {
               )}
             </Link>
           ))}
-          <div className="pt-2">
+          <div className="pt-2 space-y-2">
+            <button
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                openCaptcha();
+              }}
+              className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white bg-surface-800 border border-primary-500/40"
+            >
+              <Car className="w-4 h-4 text-primary-400" />
+              <span>What car would you like</span>
+            </button>
+
             <Link
               to="/sell"
               className="block w-full text-center px-5 py-3 rounded-xl text-sm font-semibold text-white price-gradient"

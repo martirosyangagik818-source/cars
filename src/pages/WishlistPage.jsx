@@ -2,18 +2,29 @@ import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Heart, Trash2, ArrowRight, Sparkles, DollarSign,
-  Car, Shield, ArrowUpDown, Search, Share2, Check, ExternalLink
+  Car, ArrowUpDown, Search, Share2, Check, Edit3, StickyNote
 } from 'lucide-react';
 import { useWishlist } from '../context/WishlistContext';
+import { useListings } from '../context/ListingsContext';
 import { carListings } from '../data/cars';
 import CarCard from '../components/CarCard';
+import EditWishlistModal from '../components/EditWishlistModal';
+import EditListingModal from '../components/EditListingModal';
+import DeleteConfirmModal from '../components/DeleteConfirmModal';
 
 export default function WishlistPage() {
-  const { wishlistCars, wishlistCount, clearWishlist, removeFromWishlist } = useWishlist();
+  const { wishlistCars, wishlistCount, deleteWishlist, removeFromWishlist } = useWishlist();
+  const { deleteListing } = useListings();
+
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('recent');
   const [copiedLink, setCopiedLink] = useState(false);
-  const [showClearConfirm, setShowClearConfirm] = useState(false);
+
+  // Modals state
+  const [editingWishlistCar, setEditingWishlistCar] = useState(null);
+  const [editingListingCar, setEditingListingCar] = useState(null);
+  const [carToDelete, setCarToDelete] = useState(null);
+  const [isClearingWishlist, setIsClearingWishlist] = useState(false);
 
   // Suggested cars for empty state
   const recommendedCars = useMemo(() => {
@@ -48,9 +59,14 @@ export default function WishlistPage() {
       case 'mileage':
         result.sort((a, b) => a.mileage - b.mileage);
         break;
+      case 'priority':
+        result.sort((a, b) => {
+          const rank = { high: 1, medium: 2, low: 3 };
+          return (rank[a.meta?.priority] || 4) - (rank[b.meta?.priority] || 4);
+        });
+        break;
       case 'recent':
       default:
-        // already in order of addition (newest added first)
         break;
     }
 
@@ -83,7 +99,7 @@ export default function WishlistPage() {
         <div className="absolute top-1/2 left-10 w-96 h-96 bg-red-600/5 rounded-full blur-3xl" />
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 site-container">
         {/* Header Section */}
         <div className="mb-10">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 pb-8 border-b border-white/10">
@@ -97,14 +113,14 @@ export default function WishlistPage() {
               </h1>
               <p className="text-surface-200/60 mt-2 text-sm sm:text-base max-w-xl">
                 {wishlistCount > 0
-                  ? `You have saved ${wishlistCount} ${wishlistCount === 1 ? 'vehicle' : 'vehicles'} to your personal watchlist.`
+                  ? `You have saved ${wishlistCount} ${wishlistCount === 1 ? 'vehicle' : 'vehicles'}. Customize notes, target budgets, or manage your listings.`
                   : 'Keep track of dream cars, compare specs, and follow price updates.'}
               </p>
             </div>
 
             {/* Quick Actions if items exist */}
             {wishlistCount > 0 && (
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   onClick={handleShare}
                   id="share-wishlist-btn"
@@ -124,35 +140,15 @@ export default function WishlistPage() {
                   )}
                 </button>
 
-                {showClearConfirm ? (
-                  <div className="flex items-center gap-2 bg-red-950/60 border border-red-500/40 p-1.5 rounded-xl animate-fade-in-up">
-                    <span className="text-xs text-red-300 px-2 font-medium">Clear all?</span>
-                    <button
-                      onClick={() => {
-                        clearWishlist();
-                        setShowClearConfirm(false);
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition-all"
-                    >
-                      Yes, Clear
-                    </button>
-                    <button
-                      onClick={() => setShowClearConfirm(false)}
-                      className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-all"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => setShowClearConfirm(true)}
-                    id="clear-wishlist-btn"
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass text-xs font-medium text-red-400 hover:bg-red-500/10 hover:border-red-500/30 transition-all"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>Clear All</span>
-                  </button>
-                )}
+                <button
+                  onClick={() => setIsClearingWishlist(true)}
+                  id="delete-wishlist-btn"
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass text-xs font-medium text-red-400 hover:bg-red-500/10 hover:border-red-500/30 transition-all"
+                  title="Delete entire wishlist"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Delete Wishlist</span>
+                </button>
 
                 <Link
                   to="/browse"
@@ -297,6 +293,7 @@ export default function WishlistPage() {
                   className="px-3.5 py-2 rounded-xl bg-surface-900/60 border border-white/10 text-white text-xs font-medium focus:outline-none focus:border-primary-500/50 transition-all cursor-pointer"
                 >
                   <option value="recent">Recently Added</option>
+                  <option value="priority">Priority: High to Low</option>
                   <option value="price-low">Price: Low to High</option>
                   <option value="price-high">Price: High to Low</option>
                   <option value="newest-year">Year: Newest</option>
@@ -319,25 +316,157 @@ export default function WishlistPage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredCars.map((car, idx) => (
-                  <div key={car.id} className="relative group/item">
-                    <CarCard car={car} index={idx} />
-                    {/* Quick remove pill */}
-                    <button
-                      onClick={() => removeFromWishlist(car.id, car.title)}
-                      className="absolute bottom-5 left-5 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium text-red-400/80 hover:text-red-300 bg-surface-900/80 backdrop-blur-md border border-red-500/20 hover:border-red-500/50 transition-all opacity-0 group-hover/item:opacity-100"
-                      title="Remove from wishlist"
+                {filteredCars.map((car, idx) => {
+                  const meta = car.meta || {};
+                  const hasTargetPrice = meta.targetPrice && Number(meta.targetPrice) > 0;
+                  const priceDiff = hasTargetPrice ? Number(meta.targetPrice) - car.price : 0;
+
+                  return (
+                    <div
+                      key={car.id}
+                      className="glass-light rounded-2xl overflow-hidden border border-white/10 flex flex-col justify-between transition-all duration-300 hover:border-primary-500/30"
                     >
-                      <Trash2 className="w-3 h-3" />
-                      Remove
-                    </button>
-                  </div>
-                ))}
+                      {/* Car Card Main Content */}
+                      <div>
+                        <CarCard car={car} index={idx} />
+
+                        {/* Custom Wishlist Details Container */}
+                        <div className="p-4 border-t border-white/5 space-y-3 bg-surface-950/40">
+                          {/* Priority & Target Price Header */}
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold uppercase text-[10px] tracking-wider ${
+                                meta.priority === 'high'
+                                  ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                                  : meta.priority === 'low'
+                                  ? 'bg-surface-800 text-surface-300 border border-white/10'
+                                  : 'bg-primary-500/20 text-primary-300 border border-primary-500/30'
+                              }`}
+                            >
+                              {meta.priority === 'high' ? '🔥 High Priority' : meta.priority === 'low' ? '👀 Watching' : '⭐ Medium Priority'}
+                            </span>
+
+                            {hasTargetPrice && (
+                              <div className="text-right">
+                                <span className="text-surface-200/50 text-[11px]">Budget: </span>
+                                <span className="text-white font-semibold">${Number(meta.targetPrice).toLocaleString()}</span>
+                                <span
+                                  className={`text-[10px] ml-1 font-medium ${
+                                    priceDiff >= 0 ? 'text-green-400' : 'text-amber-400'
+                                  }`}
+                                >
+                                  ({priceDiff >= 0 ? `+$${priceDiff.toLocaleString()}` : `-$${Math.abs(priceDiff).toLocaleString()}`})
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Notes snippet if present */}
+                          {meta.note ? (
+                            <div className="p-2.5 rounded-xl bg-surface-900/80 border border-white/5 text-xs text-surface-200/80 italic flex items-start gap-2">
+                              <StickyNote className="w-3.5 h-3.5 text-primary-400 flex-shrink-0 mt-0.5" />
+                              <p className="line-clamp-2">{meta.note}</p>
+                            </div>
+                          ) : (
+                            <p className="text-[11px] text-surface-200/40 italic">No personal notes added</p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Wishlist Actions Toolbar */}
+                      <div className="p-3 border-t border-white/10 bg-surface-900/60 flex items-center justify-between gap-2">
+                        {/* Edit wishlist notes/budget */}
+                        <button
+                          onClick={() => setEditingWishlistCar(car)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-primary-300 hover:text-white hover:bg-primary-600/20 border border-primary-500/20 transition-all"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit Notes</span>
+                        </button>
+
+                        {/* If it's a user created car listing, allow editing or deleting the car listing directly */}
+                        {car.isUserListing && (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => setEditingListingCar(car)}
+                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-amber-300 hover:text-white hover:bg-amber-600/20 border border-amber-500/20 transition-all"
+                              title="Edit Vehicle Specs"
+                            >
+                              <Car className="w-3.5 h-3.5" />
+                              <span>Edit Listing</span>
+                            </button>
+                            <button
+                              onClick={() => setCarToDelete(car)}
+                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-red-400 hover:text-white hover:bg-red-500/20 border border-red-500/20 transition-all"
+                              title="Delete this listing permanently"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete Listing</span>
+                            </button>
+                          </div>
+                        )}
+
+                        {/* Delete from wishlist */}
+                        <button
+                          onClick={() => removeFromWishlist(car.id, car.title)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-red-400 hover:text-red-200 hover:bg-red-500/20 border border-red-500/20 transition-all ml-auto"
+                          title="Remove vehicle from wishlist"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
         )}
       </div>
+
+      {/* Edit Wishlist Item Modal */}
+      {editingWishlistCar && (
+        <EditWishlistModal
+          car={editingWishlistCar}
+          isOpen={!!editingWishlistCar}
+          onClose={() => setEditingWishlistCar(null)}
+        />
+      )}
+
+      {/* Edit User Listing Modal */}
+      {editingListingCar && (
+        <EditListingModal
+          car={editingListingCar}
+          isOpen={!!editingListingCar}
+          onClose={() => setEditingListingCar(null)}
+        />
+      )}
+
+      {/* Clear Wishlist Confirmation Modal */}
+      <DeleteConfirmModal
+        isOpen={isClearingWishlist}
+        onClose={() => setIsClearingWishlist(false)}
+        onConfirm={deleteWishlist}
+        title="Delete Entire Wishlist?"
+        message="Are you sure you want to delete all vehicles and notes from your personal wishlist? This cannot be undone."
+        confirmText="Delete Wishlist"
+      />
+
+      {/* Delete User Listing Confirmation Modal */}
+      {carToDelete && (
+        <DeleteConfirmModal
+          isOpen={!!carToDelete}
+          onClose={() => setCarToDelete(null)}
+          onConfirm={() => {
+            deleteListing(carToDelete.id);
+            removeFromWishlist(carToDelete.id, carToDelete.title);
+          }}
+          title={`Delete "${carToDelete.title}"?`}
+          message="Are you sure you want to permanently delete your vehicle listing from the marketplace?"
+          confirmText="Yes, Delete Listing"
+        />
+      )}
     </div>
   );
 }

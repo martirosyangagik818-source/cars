@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, ArrowRight, ChevronRight, Shield, Star, Zap, TrendingUp } from 'lucide-react';
+import { Search, ArrowRight, ChevronRight, Shield, Star, Zap, TrendingUp, Gamepad2 } from 'lucide-react';
 import { carListings, categories, stats } from '../data/cars';
 import CarCard from '../components/CarCard';
 import { useListings } from '../context/ListingsContext';
+import { resolveImageUrl } from '../utils/imageUrl';
 
 function useCountUp(target, duration = 2000, startOnView = true) {
   const [count, setCount] = useState(0);
@@ -69,7 +70,7 @@ export default function HomePage() {
         {/* Background image */}
         <div className="absolute inset-0">
           <img
-            src="/images/hero-car.jpg"
+            src={resolveImageUrl('/images/hero-car.jpg')}
             alt="Premium sports car"
             className="w-full h-full object-cover"
           />
@@ -80,7 +81,7 @@ export default function HomePage() {
         <div className="absolute top-1/4 -left-32 w-96 h-96 bg-primary-600/20 rounded-full blur-[128px] animate-pulse" />
         <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-accent-500/15 rounded-full blur-[128px] animate-pulse" style={{ animationDelay: '1s' }} />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-20 w-full">
+        <div className="relative z-10 site-container pt-32 pb-20 w-full">
           <div className="max-w-3xl">
             {/* Badge */}
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass mb-8 animate-fade-in-up">
@@ -153,7 +154,7 @@ export default function HomePage() {
 
       {/* Stats Section */}
       <section id="stats" className="py-20 border-t border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="site-container">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {stats.map((stat, i) => (
               <StatCard key={stat.label} stat={stat} index={i} />
@@ -164,7 +165,7 @@ export default function HomePage() {
 
       {/* Featured Cars */}
       <section id="featured-cars" className="py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="site-container">
           {/* Section header */}
           <div className="flex items-end justify-between mb-12">
             <div>
@@ -184,7 +185,7 @@ export default function HomePage() {
           </div>
 
           {/* Cars grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {allFeaturedCars.map((car, i) => (
               <CarCard key={car.id} car={car} index={i} />
             ))}
@@ -205,7 +206,7 @@ export default function HomePage() {
 
       {/* Why Choose Us */}
       <section id="why-us" className="py-20 animated-gradient">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="site-container">
           <div className="text-center mb-16">
             <p className="text-sm font-semibold text-primary-400 uppercase tracking-wider mb-2">Why AutoVault</p>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-white">
@@ -250,13 +251,83 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* 3D Test Drive Showcase Section */}
+      <section className="py-20 relative overflow-hidden">
+        <div className="site-container">
+          <div className="relative rounded-3xl overflow-hidden glass border border-cyan-500/30 p-8 sm:p-14 bg-gradient-to-br from-surface-900 via-surface-950 to-primary-950/40 shadow-2xl">
+            <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8">
+              <div className="max-w-xl text-left">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 text-xs font-bold mb-4 uppercase tracking-wider">
+                  <Gamepad2 className="w-4 h-4" />
+                  Interactive 3D Proving Ground
+                </div>
+                <h2 className="font-display text-3xl sm:text-5xl font-extrabold text-white mb-4 leading-tight">
+                  Take Any Car for a <span className="gradient-text">3D Test Drive</span>
+                </h2>
+                <p className="text-surface-200/70 text-base leading-relaxed mb-6">
+                  Experience realistic arcade driving physics, tire drifting, jump ramps, and speed trap radars right in your browser. Choose any sports car, SUV, truck, or electric vehicle from our showroom.
+                </p>
+                <div className="flex flex-wrap items-center gap-4">
+                  <Link
+                    to="/test-drive"
+                    className="px-7 py-3.5 rounded-2xl font-bold text-white bg-gradient-to-r from-cyan-500 to-primary-600 hover:from-cyan-400 hover:to-primary-500 transition-all duration-300 shadow-xl shadow-cyan-500/20 flex items-center gap-2 group"
+                  >
+                    <Gamepad2 className="w-5 h-5 group-hover:rotate-12 transition-transform" />
+                    <span>Launch 3D Game Now</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </Link>
+                  <span className="text-xs text-surface-200/50">
+                    WASD / Arrow Keys · Space to Drift · Multiple Cameras
+                  </span>
+                </div>
+              </div>
+
+              {/* Visual preview card */}
+              <div className="w-full lg:w-96 glass-light rounded-2xl p-4 border border-white/10 shadow-xl">
+                <div className="relative h-48 rounded-xl overflow-hidden mb-3">
+                  <img
+                    src={resolveImageUrl('/images/hero-car.jpg')}
+                    alt="3D Simulator Preview"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-3">
+                    <span className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 fill-current" />
+                      Live WebGL 3D Simulation
+                    </span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                  <div className="p-2 rounded-lg bg-white/5 border border-white/5">
+                    <p className="font-bold text-white">60+ Cars</p>
+                    <p className="text-[10px] text-surface-200/50">To Drive</p>
+                  </div>
+                  <div className="p-2 rounded-lg bg-white/5 border border-white/5">
+                    <p className="font-bold text-cyan-400">Jump Ramps</p>
+                    <p className="text-[10px] text-surface-200/50">Stunts</p>
+                  </div>
+                  <div className="p-2 rounded-lg bg-white/5 border border-white/5">
+                    <p className="font-bold text-primary-300">Drift Physics</p>
+                    <p className="text-[10px] text-surface-200/50">Real-Time</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* CTA Section */}
       <section id="cta" className="py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="site-container">
           <div className="relative rounded-3xl overflow-hidden">
             {/* Background */}
             <div className="absolute inset-0 price-gradient opacity-90" />
-            <div className="absolute inset-0 bg-[url('/images/hero-car.jpg')] bg-cover bg-center opacity-10" />
+            <div
+              className="absolute inset-0 bg-cover bg-center opacity-10"
+              style={{ backgroundImage: `url('${resolveImageUrl('/images/hero-car.jpg')}')` }}
+            />
 
             <div className="relative z-10 px-8 sm:px-16 py-16 sm:py-20 text-center">
               <h2 className="font-display text-3xl sm:text-5xl font-bold text-white mb-4">

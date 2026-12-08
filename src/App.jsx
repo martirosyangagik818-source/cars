@@ -11,9 +11,15 @@ import AboutPage from './pages/AboutPage';
 import WishlistPage from './pages/WishlistPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import ContactPage from './pages/ContactPage';
+import ComparePage from './pages/ComparePage';
+import TestDrivePage from './pages/TestDrivePage';
 import WishlistToast from './components/WishlistToast';
+import CarCaptchaModal from './components/CarCaptchaModal';
+import CompareBar from './components/CompareBar';
 import { ListingsProvider } from './context/ListingsContext';
 import { WishlistProvider } from './context/WishlistContext';
+import { CarCaptchaProvider } from './context/CarCaptchaContext';
+import { CompareProvider } from './context/CompareContext';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -24,6 +30,19 @@ function ScrollToTop() {
 }
 
 function AppLayout() {
+  const { pathname } = useLocation();
+  const isGameRoute = pathname === '/test-drive';
+
+  if (isGameRoute) {
+    return (
+      <main>
+        <Routes>
+          <Route path="/test-drive" element={<TestDrivePage />} />
+        </Routes>
+      </main>
+    );
+  }
+
   return (
     <>
       <ScrollToTop />
@@ -38,9 +57,13 @@ function AppLayout() {
           <Route path="/wishlist" element={<WishlistPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/contact" element={<ContactPage />} />
+          <Route path="/compare" element={<ComparePage />} />
+          <Route path="/test-drive" element={<TestDrivePage />} />
         </Routes>
       </main>
       <WishlistToast />
+      <CarCaptchaModal />
+      <CompareBar />
       <Footer />
     </>
   );
@@ -51,7 +74,11 @@ export default function App() {
     <HashRouter>
       <ListingsProvider>
         <WishlistProvider>
-          <AppLayout />
+          <CarCaptchaProvider>
+            <CompareProvider>
+              <AppLayout />
+            </CompareProvider>
+          </CarCaptchaProvider>
         </WishlistProvider>
       </ListingsProvider>
     </HashRouter>

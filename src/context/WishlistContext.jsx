@@ -5,6 +5,7 @@ import { useListings } from './ListingsContext';
 const WishlistContext = createContext();
 
 const STORAGE_KEY = 'autovault_wishlist_ids';
+const META_STORAGE_KEY = 'autovault_wishlist_meta';
 
 export function WishlistProvider({ children }) {
   const { userListings } = useListings();
@@ -20,14 +21,27 @@ export function WishlistProvider({ children }) {
     } catch (e) {
       console.error('Failed to parse wishlist from localStorage', e);
     }
-    // Default with 1-2 favorites if first time user, or empty array
     return [];
+  });
+
+  // Load custom notes / priorities / target budgets for wishlist items
+  const [wishlistMeta, setWishlistMeta] = useState(() => {
+    try {
+      const stored = localStorage.getItem(META_STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (typeof parsed === 'object' && parsed !== null) return parsed;
+      }
+    } catch (e) {
+      console.error('Failed to parse wishlist meta from localStorage', e);
+    }
+    return {};
   });
 
   // Toast state for wishlist actions
   const [toast, setToast] = useState(null);
 
-  // Sync with localStorage
+  // Sync wishlist IDs with localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(wishlistIds));
@@ -36,13 +50,27 @@ export function WishlistProvider({ children }) {
     }
   }, [wishlistIds]);
 
+  // Sync wishlist metadata with localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(META_STORAGE_KEY, JSON.stringify(wishlistMeta));
+    } catch (e) {
+      console.error('Failed to save wishlist meta to localStorage', e);
+    }
+  }, [wishlistMeta]);
+
   // Combine static cars and user created listings
   const allCars = useMemo(() => [...userListings, ...carListings], [userListings]);
 
-  // Derive wishlist cars
+  // Derive wishlist cars with attached metadata
   const wishlistCars = useMemo(() => {
-    return allCars.filter((car) => wishlistIds.includes(String(car.id)));
-  }, [allCars, wishlistIds]);
+    return allCars
+      .filter((car) => wishlistIds.includes(String(car.id)))
+      .map((car) => ({
+        ...car,
+        meta: wishlistMeta[String(car.id)] || {},
+      }));
+  }, [allCars, wishlistIds, wishlistMeta]);
 
   const isInWishlist = useCallback(
     (carId) => wishlistIds.includes(String(carId)),
@@ -73,6 +101,11 @@ export function WishlistProvider({ children }) {
     (carId, carTitle = 'Vehicle') => {
       const strId = String(carId);
       setWishlistIds((prev) => prev.filter((id) => id !== strId));
+      setWishlistMeta((prev) => {
+        const next = { ...prev };
+        delete next[strId];
+        return next;
+      });
       showToast(`Removed "${carTitle}" from your wishlist`, null, 'remove');
     },
     [showToast]
@@ -91,10 +124,31 @@ export function WishlistProvider({ children }) {
     [wishlistIds, addToWishlist, removeFromWishlist]
   );
 
+  const updateWishlistMeta = useCallback(
+    (carId, meta) => {
+      const strId = String(carId);
+      setWishlistMeta((prev) => ({
+        ...prev,
+        [strId]: {
+          ...(prev[strId] || {}),
+          ...meta,
+          updatedAt: new Date().toISOString(),
+        },
+      }));
+      showToast('Wishlist item details updated', null, 'add');
+    },
+    [showToast]
+  );
+
   const clearWishlist = useCallback(() => {
     setWishlistIds([]);
+    setWishlistMeta({});
     showToast('Wishlist cleared', null, 'clear');
   }, [showToast]);
+
+  const deleteWishlist = useCallback(() => {
+    clearWishlist();
+  }, [clearWishlist]);
 
   return (
     <WishlistContext.Provider
@@ -102,11 +156,14 @@ export function WishlistProvider({ children }) {
         wishlistIds,
         wishlistCars,
         wishlistCount: wishlistIds.length,
+        wishlistMeta,
         isInWishlist,
         toggleWishlist,
         addToWishlist,
         removeFromWishlist,
+        updateWishlistMeta,
         clearWishlist,
+        deleteWishlist,
         toast,
         dismissToast,
       }}
